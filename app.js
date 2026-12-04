@@ -163,7 +163,7 @@ function init() {
   if (fresh) fresh.innerHTML = products.slice(4, 8).map(productCard).join("");
   const sale = document.querySelector("#saleGrid");
   if (sale)
-    sale.innerHTML = [products[1], products[4], products[6], products[3]]
+    sale.innerHTML = [products[49], products[4], products[6], products[3]]
       .map(productCard)
       .join("");
   const cgrid = document.querySelector("#catalogueGrid");
