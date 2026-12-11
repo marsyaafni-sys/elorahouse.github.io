@@ -10,11 +10,27 @@
   <body>
     <div id="site-header"></div>
     <main>
-      <section class="hero">
-        <img
-          src="image/cover dashboard.png"
-          alt="ELORA HOUSE fashion editorial"
-        />
+      <section class="hero hero-carousel" aria-label="Featured collections">
+        <div class="hero-slides" aria-live="polite">
+          <div class="hero-slide active" data-slide="0">
+            <img src="image/cover dashboard.png" alt="ELORA HOUSE fashion collection" />
+          </div>
+          <div class="hero-slide" data-slide="1">
+            <img src="image/bannerslider9.png" alt="ELORA HOUSE fashion collection" />
+          </div>
+          <div class="hero-slide" data-slide="2">
+            <img src="image/bannerslider2.png" alt="Pastel Korean fashion collection" />
+          </div>
+          <div class="hero-slide" data-slide="3">
+            <img src="image/bannerslider5.png" alt="ELORA HOUSE casual style collection" />
+          </div>
+          <div class="hero-slide" data-slide="4">
+            <img src="image/bannerslider8.png" alt="ELORA HOUSE everyday fashion collection" />
+          </div>
+          <div class="hero-slide" data-slide="5">
+            <img src="image/bannerslider7.png" alt="ELORA HOUSE feminine style collection" />
+          </div>
+        </div>
         <div class="hero-copy">
           <div class="eyebrow">ELORA HOUSE</div>
           <h1>Made to Be You</h1>
@@ -23,6 +39,19 @@
             serbaguna.
           </p>
           <a class="btn light" href="catalogue.html">Explore collection</a>
+        </div>
+        <button class="hero-arrow hero-prev" type="button" aria-label="Previous banner">
+          <span aria-hidden="true">←</span>
+        </button>
+        <button class="hero-arrow hero-next" type="button" aria-label="Next banner">
+          <span aria-hidden="true">→</span>
+        </button>
+        <div class="hero-dots" role="tablist" aria-label="Choose banner">
+          <button class="hero-dot active" type="button" role="tab" aria-label="Show banner 1" aria-selected="true" data-slide-to="0"></button>
+          <button class="hero-dot" type="button" role="tab" aria-label="Show banner 2" aria-selected="false" data-slide-to="1"></button>
+          <button class="hero-dot" type="button" role="tab" aria-label="Show banner 3" aria-selected="false" data-slide-to="2"></button>
+          <button class="hero-dot" type="button" role="tab" aria-label="Show banner 4" aria-selected="false" data-slide-to="3"></button>
+          <button class="hero-dot" type="button" role="tab" aria-label="Show banner 5" aria-selected="false" data-slide-to="4"></button>
         </div>
       </section>
       <section class="section">
