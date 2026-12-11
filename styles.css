@@ -526,14 +526,14 @@ p {
 .detail-gallery-main {
   width: 100%;
   max-width: 700px;
-  height: 900px;
+  height: auto;
   background: #f4f4f2;
   overflow: hidden;
 }
 .detail-gallery-main img {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  object-fit: contain;
   display: block;
 }
 .detail-panel {
@@ -1245,6 +1245,11 @@ p {
   overflow: hidden;
   background: #f0f0ef;
 }
+.about-category-image > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .about-category-image img {
   height: 100%;
   transition: transform 0.5s;
@@ -1266,6 +1271,12 @@ p {
   color: #555;
   font-size: 12px;
   line-height: 1.9;
+}
+.about-category-info a {
+  transition: color 0.2s ease;
+}
+.about-category-info a:hover {
+  color: #888;
 }
 .about-reason-grid {
   display: grid;
@@ -1488,5 +1499,445 @@ p {
   .shop-look-copy {
     left: 20px;
     bottom: 40px;
+  }
+}
+
+/* Responsive safeguards across phone, tablet, and desktop sizes */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+body {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+.navbar,
+.drawer,
+.toast {
+  width: 100%;
+}
+.nav-actions,
+.nav-inner,
+.brand,
+.icon-btn,
+.drawer a,
+.btn,
+.filter,
+.detail-option-chip {
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-actions .icon-btn {
+  min-width: 38px;
+  min-height: 38px;
+}
+.item-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.detail-gallery-main {
+  height: clamp(420px, 72vw, 900px);
+}
+
+@media (max-width: 1200px) {
+  .container {
+    width: min(var(--max), calc(100% - 56px));
+  }
+  .detail-grid {
+    gap: 40px;
+  }
+  .detail-gallery-main {
+    height: clamp(460px, 66vw, 720px);
+  }
+  .cart-layout {
+    gap: 32px;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    min-height: 560px;
+  }
+  .hero img {
+    height: 560px;
+    min-height: 560px;
+  }
+  .hero-copy {
+    max-width: min(620px, calc(100% - 48px));
+  }
+  .detail {
+    padding-top: 36px;
+  }
+  .detail-subnav {
+    margin-bottom: 22px;
+  }
+  .detail-gallery {
+    margin-top: 0;
+  }
+  .detail-gallery-main {
+    max-width: none;
+    height: min(78vw, 620px);
+  }
+  .detail-panel {
+    padding-top: 0;
+  }
+  .footer-grid {
+    grid-template-columns: 2fr 1fr 1fr;
+  }
+  .footer-grid > :last-child {
+    grid-column: 2;
+  }
+  .qris-code {
+    max-height: 420px;
+  }
+}
+
+@media (max-width: 600px) {
+  .container {
+    width: calc(100% - 32px);
+  }
+  h1 {
+    font-size: clamp(38px, 13vw, 58px);
+  }
+  h2 {
+    font-size: clamp(28px, 9vw, 42px);
+  }
+  .nav-inner {
+    gap: 8px;
+  }
+  .logo {
+    width: 36px;
+    height: 36px;
+  }
+  .nav-actions {
+    gap: 0;
+  }
+  .nav-actions .icon-btn {
+    min-width: 34px;
+    padding: 6px;
+  }
+  .hero,
+  .hero img {
+    min-height: 540px;
+  }
+  .hero img {
+    height: calc(100svh - 66px);
+  }
+  .hero-copy {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+  }
+  .hero-copy p {
+    margin: 12px 0 22px;
+  }
+  .category-grid,
+  .products {
+    gap: 20px 12px;
+  }
+  .category-label h3 {
+    font-size: 17px;
+  }
+  .category-label span {
+    display: none;
+  }
+  .wish-float {
+    width: 32px;
+    height: 32px;
+    right: 8px;
+    top: 8px;
+  }
+  .product-info {
+    padding-top: 9px;
+  }
+  .section-head {
+    gap: 12px;
+  }
+  .text-link {
+    display: inline-block;
+    margin-top: 12px;
+  }
+  .shop-look,
+  .shop-look-image,
+  .shop-look-image img {
+    min-height: 520px;
+  }
+  .shop-look-copy h2 {
+    font-size: 42px;
+  }
+  .footer {
+    padding-top: 52px;
+  }
+  .footer-grid {
+    gap: 30px 18px;
+  }
+  .footer-grid > :last-child {
+    grid-column: auto;
+  }
+  .detail {
+    padding: 28px 0 64px;
+  }
+  .detail-subnav {
+    gap: 7px;
+    font-size: 9px;
+  }
+  .detail-grid {
+    gap: 26px;
+  }
+  .detail-gallery-main {
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+  .detail-panel h1 {
+    font-size: clamp(34px, 11vw, 46px);
+  }
+  .detail-price {
+    font-size: 27px;
+  }
+  .detail-action-row {
+    display: grid;
+    grid-template-columns: auto 1fr 52px;
+  }
+  .detail-btn {
+    min-width: 0;
+  }
+  .detail-specs {
+    grid-template-columns: 1fr 1fr;
+  }
+  .size-table {
+    min-width: 380px;
+  }
+  .cart-layout {
+    gap: 24px;
+  }
+  .item {
+    grid-template-columns: 82px 1fr auto;
+  }
+  .item-price {
+    grid-column: 3;
+  }
+  .item-actions {
+    grid-column: 2;
+  }
+  .summary {
+    width: 100%;
+  }
+  .login-wrap {
+    min-height: calc(100svh - 66px);
+  }
+  .toast {
+    left: 16px;
+    right: 16px;
+    text-align: center;
+  }
+}
+
+@media (max-width: 380px) {
+  .container {
+    width: calc(100% - 24px);
+  }
+  .nav-actions .icon-btn {
+    min-width: 30px;
+  }
+  .nav-actions .icon-btn svg {
+    width: 17px;
+  }
+  .hero,
+  .hero img {
+    min-height: 500px;
+  }
+  .category-grid,
+  .products,
+  .about-collection-grid {
+    grid-template-columns: 1fr;
+  }
+  .category-card {
+    max-height: 430px;
+  }
+  .detail-action-row {
+    grid-template-columns: 1fr 52px;
+  }
+  .detail-qty {
+    grid-column: 1/-1;
+  }
+  .detail-btn {
+    width: 100%;
+  }
+  .detail-specs,
+  .about-principles,
+  .about-reason-grid,
+  .values {
+    grid-template-columns: 1fr;
+  }
+  .value,
+  .about-principle,
+  .about-reason {
+    border-right: 0;
+  }
+  .item {
+    grid-template-columns: 70px 1fr;
+  }
+  .item-price,
+  .item-actions {
+    grid-column: 2;
+  }
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+  .footer-grid > :first-child,
+  .footer-grid > :last-child {
+    grid-column: 1;
+  }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+  .drawer {
+    overflow-y: auto;
+  }
+  .hero,
+  .hero img,
+  .about-hero {
+    min-height: 420px;
+  }
+  .hero-copy {
+    bottom: 28px;
+  }
+}
+
+/* Homepage hero carousel */
+.hero-carousel {
+  isolation: isolate;
+}
+.hero-slides,
+.hero-slide,
+.hero-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-slide {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+  z-index: 0;
+}
+.hero-slide.active {
+  opacity: 1;
+  visibility: visible;
+}
+.hero-slide img {
+  object-fit: cover;
+  object-position: center;
+  min-height: 0;
+}
+.hero-carousel:after {
+  z-index: 1;
+}
+.hero-copy {
+  z-index: 3;
+}
+.hero-arrow {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 50%;
+  background: rgba(17, 17, 17, 0.22);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(6px);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.hero-arrow:hover {
+  background: rgba(17, 17, 17, 0.68);
+  transform: translateY(-50%) scale(1.04);
+}
+.hero-prev {
+  left: 28px;
+}
+.hero-next {
+  right: 28px;
+}
+.hero-dots {
+  position: absolute;
+  z-index: 4;
+  right: 6%;
+  bottom: 34px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.hero-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: transparent;
+  transition: width 0.25s ease, border-radius 0.25s ease, background 0.25s ease;
+}
+.hero-dot.active {
+  width: 28px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+@media (max-width: 900px) {
+  .hero-arrow {
+    width: 42px;
+    height: 42px;
+  }
+  .hero-prev {
+    left: 18px;
+  }
+  .hero-next {
+    right: 18px;
+  }
+  .hero-dots {
+    right: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-slide img {
+    object-position: center;
+  }
+  .hero-arrow {
+    top: auto;
+    bottom: 28px;
+    width: 38px;
+    height: 38px;
+  }
+  .hero-prev {
+    left: 16px;
+  }
+  .hero-next {
+    left: 62px;
+    right: auto;
+  }
+  .hero-dots {
+    left: auto;
+    right: 16px;
+    bottom: 40px;
+  }
+  .hero-copy {
+    bottom: 84px;
+  }
+  .hero-copy .btn {
+    margin-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-arrow,
+  .hero-dot {
+    transition: none;
   }
 }

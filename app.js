@@ -1,4 +1,6 @@
 const products = [];
+let currentCatalogueCategory = "All Products";
+let currentCatalogueQuery = "";
 
 let wishlist = JSON.parse(localStorage.getItem("eloraWishlist") || "[]");
 let cart = JSON.parse(localStorage.getItem("eloraCart") || "[]");
@@ -60,7 +62,7 @@ function header() {
   const path = location.pathname.split("/").pop() || "index.html";
   const active = (p) => (path === p ? "active" : "");
   return `<header class="navbar"><div class="container nav-inner">
- <button class="icon-btn mobile-toggle" onclick="toggleDrawer()" aria-label="Menu">${icon.menu}</button>
+ <button class="icon-btn mobile-toggle" onclick="toggleDrawer()" aria-label="Menu" aria-expanded="false">${icon.menu}</button>
  <a class="brand" href="index.html"><img class="logo" src="image/logo.png" alt="ELORA HOUSE"><span>ELORA HOUSE</span></a>
  <nav class="nav-links"><a class="${active("index.html")}" href="index.html">Home</a><a class="${active("about.html")}" href="about.html">About Us</a><a class="${active("catalogue.html")}" href="catalogue.html">Catalogue</a></nav>
  <div class="nav-actions"><a class="icon-btn" href="wishlist.html" aria-label="Wishlist">${icon.heart}<span class="badge-count" id="wishCount">0</span></a><a class="icon-btn" href="cart.html" aria-label="Cart">${icon.cart}<span class="badge-count" id="cartCount">0</span></a><a class="icon-btn" href="login.html" aria-label="Login">${icon.user}</a></div>
@@ -76,7 +78,11 @@ function footer() {
  </div><div class="footer-bottom"><span>© 2026 ELORA HOUSE</span><span>Made to Be You ♡</span></div></div></footer>`;
 }
 function toggleDrawer() {
-  document.querySelector("#drawer")?.classList.toggle("open");
+  const drawer = document.querySelector("#drawer");
+  if (!drawer) return;
+  const open = drawer.classList.toggle("open");
+  document.body.style.overflow = open ? "hidden" : "";
+  document.querySelector(".mobile-toggle")?.setAttribute("aria-expanded", String(open));
 }
 function renderShell() {
   document.querySelector("#site-header").innerHTML = header();
@@ -89,9 +95,14 @@ function renderCurrent() {
   if (location.pathname.endsWith("cart.html")) renderCart();
   updateCounts();
 }
-function renderCatalogue(filter = "All Products", query = "") {
+function renderCatalogue(
+  filter = currentCatalogueCategory,
+  query = currentCatalogueQuery,
+) {
   const grid = document.querySelector("#catalogueGrid");
   if (!grid) return;
+  currentCatalogueCategory = filter;
+  currentCatalogueQuery = query;
   let list = products.filter(
     (p) => filter === "All Products" || p.cat === filter,
   );
@@ -154,6 +165,37 @@ function removeCart(i) {
 function init() {
   const h = document.querySelector("#site-header");
   if (h) renderShell();
+  initHeroCarousel();
+  document.querySelectorAll("#drawer a").forEach((link) => {
+    link.addEventListener("click", () => {
+      const drawer = document.querySelector("#drawer");
+      drawer?.classList.remove("open");
+      document.body.style.overflow = "";
+      document
+        .querySelector(".mobile-toggle")
+        ?.setAttribute("aria-expanded", "false");
+    });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const drawer = document.querySelector("#drawer");
+    if (!drawer?.classList.contains("open")) return;
+    drawer.classList.remove("open");
+    document.body.style.overflow = "";
+    document
+      .querySelector(".mobile-toggle")
+      ?.setAttribute("aria-expanded", "false");
+  });
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 900) {
+      const drawer = document.querySelector("#drawer");
+      drawer?.classList.remove("open");
+      document.body.style.overflow = "";
+      document
+        .querySelector(".mobile-toggle")
+        ?.setAttribute("aria-expanded", "false");
+    }
+  });
   const catGrid = document.querySelector("#featuredGrid");
   if (catGrid)
     catGrid.innerHTML = products.slice(0, 4).map(productCard).join("");
@@ -168,25 +210,30 @@ function init() {
       .join("");
   const cgrid = document.querySelector("#catalogueGrid");
   if (cgrid) {
-    renderCatalogue();
+    const params = new URLSearchParams(location.search);
+    const requestedCategory = params.get("cat") || "All Products";
+    const validCategories = [
+      "All Products",
+      ...new Set(products.map((product) => product.cat)),
+    ];
+    const initialCategory = validCategories.includes(requestedCategory)
+      ? requestedCategory
+      : "All Products";
+    renderCatalogue(initialCategory);
     document
       .querySelectorAll("[data-filter]")
       .forEach((b) =>
-        b.addEventListener("click", () =>
+        b.addEventListener("click", () => {
           renderCatalogue(
             b.dataset.filter,
             document.querySelector("#searchInput")?.value || "",
-          ),
-        ),
+          );
+        }),
       );
     document
       .querySelector("#searchInput")
       ?.addEventListener("input", (e) =>
-        renderCatalogue(
-          document.querySelector(".filter.active")?.dataset.filter ||
-            "All Products",
-          e.target.value,
-        ),
+        renderCatalogue(currentCatalogueCategory, e.target.value),
       );
   }
   renderCurrent();
@@ -289,5 +336,70 @@ function detailQty(d) {
 function detailAdd(id) {
   const size = document.querySelector("#sizes .active")?.dataset.size || "M";
   addCart(id, size, Number(document.querySelector("#detailQty").textContent));
+}
+function initHeroCarousel() {
+  const carousel = document.querySelector(".hero-carousel");
+  if (!carousel) return;
+
+  const slides = Array.from(carousel.querySelectorAll(".hero-slide"));
+  const dots = Array.from(carousel.querySelectorAll(".hero-dot"));
+  const previous = carousel.querySelector(".hero-prev");
+  const next = carousel.querySelector(".hero-next");
+  let current = 0;
+  let timer;
+  let touchStart = 0;
+
+  const showSlide = (index) => {
+    current = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      slide.classList.toggle("active", i === current);
+      slide.setAttribute("aria-hidden", String(i !== current));
+    });
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("active", i === current);
+      dot.setAttribute("aria-selected", String(i === current));
+    });
+  };
+
+  const stopAutoplay = () => {
+    if (timer) window.clearInterval(timer);
+  };
+
+  const startAutoplay = () => {
+    stopAutoplay();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      timer = window.setInterval(() => showSlide(current + 1), 5000);
+    }
+  };
+
+  previous?.addEventListener("click", () => {
+    showSlide(current - 1);
+    startAutoplay();
+  });
+  next?.addEventListener("click", () => {
+    showSlide(current + 1);
+    startAutoplay();
+  });
+  dots.forEach((dot) => {
+    dot.addEventListener("click", () => {
+      showSlide(Number(dot.dataset.slideTo));
+      startAutoplay();
+    });
+  });
+  carousel.addEventListener("mouseenter", stopAutoplay);
+  carousel.addEventListener("mouseleave", startAutoplay);
+  carousel.addEventListener("focusin", stopAutoplay);
+  carousel.addEventListener("focusout", startAutoplay);
+  carousel.addEventListener("touchstart", (event) => {
+    touchStart = event.changedTouches[0].clientX;
+  }, { passive: true });
+  carousel.addEventListener("touchend", (event) => {
+    const distance = event.changedTouches[0].clientX - touchStart;
+    if (Math.abs(distance) > 45) showSlide(current + (distance < 0 ? 1 : -1));
+    startAutoplay();
+  }, { passive: true });
+
+  showSlide(0);
+  startAutoplay();
 }
 document.addEventListener("DOMContentLoaded", init);
