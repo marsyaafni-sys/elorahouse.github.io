@@ -23,22 +23,29 @@
           <aside class="summary">
             <h3>Summary</h3>
             <div class="sum-row">
-              <span>Subtotal</span>
+              <span>Selected subtotal</span>
               <span id="subtotal">Rp 0</span>
             </div>
+            <p class="selected-count" id="selectedCount">
+              0 items selected for checkout
+            </p>
+            <p class="cart-selection-note">
+              Items not selected will stay in your cart.
+            </p>
             <div class="sum-row">
               <span>Shipping</span>
-              <span>Rp 25.000</span>
+              <span id="cartShipping">Rp 0</span>
             </div>
             <div class="sum-row sum-total">
               <strong>Total</strong>
               <strong id="total">Rp 0</strong>
             </div>
-            <a
-              href="checkout.html"
+            <button
+              id="checkoutButton"
+              type="button"
               class="btn"
               style="width: 100%; margin-top: 22px"
-              >Proceed to checkout</a
+              >Proceed to checkout</button
             >
             <a
               href="catalogue.html"

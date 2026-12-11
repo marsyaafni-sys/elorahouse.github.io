@@ -61,28 +61,48 @@
                 </div>
                 <div class="field">
                   <label>Shipping</label>
-                  <select>
-                    <option>Standard Shipping — Rp 25.000</option>
-                    <option>Express Shipping — Rp 45.000</option>
+                  <select id="shippingMethod">
+                    <option value="25000">Standard Shipping — Rp 25.000</option>
+                    <option value="45000">Express Shipping — Rp 45.000</option>
                   </select>
                 </div>
               </div>
-              <div class="qris-payment" id="qrisPayment" hidden>
-                <p>Scan this QR code to pay with QRIS.</p>
+              <div class="qris-payment" id="qrisPayment">
+                <h3>Pay with QRIS</h3>
+                <p>
+                  Scan the QR code and enter the total shown here in your
+                  payment app.
+                </p>
+                <strong id="qrisAmount">Rp 0</strong>
                 <img
                   class="qris-code"
                   src="image/qris.jpg"
                   alt="QRIS payment code"
                 />
               </div>
-              <button class="btn" style="margin-top: 25px">Checkout Now</button>
+              <button
+                class="btn checkout-submit"
+                id="checkoutSubmit"
+                style="margin-top: 25px"
+              >
+                Place Order
+              </button>
             </div>
             <aside class="summary">
-              <h3>Order note</h3>
-              <p style="font-size: 12px">
-                Please double-check your shipping details before placing your
-                order.
-              </p>
+              <h3>Order Summary</h3>
+              <div id="checkoutItems" class="checkout-items"></div>
+              <div class="sum-row">
+                <span>Items subtotal</span>
+                <span id="checkoutSubtotal">Rp 0</span>
+              </div>
+              <div class="sum-row">
+                <span>Shipping</span>
+                <span id="checkoutShipping">Rp 0</span>
+              </div>
+              <div class="sum-row sum-total">
+                <strong>Total</strong>
+                <strong id="checkoutTotal">Rp 0</strong>
+              </div>
             </aside>
           </form>
         </div>
@@ -90,5 +110,6 @@
     </main>
     <div id="site-footer"></div>
     <script src="app.js"></script>
+    <script src="product-data.js"></script>
   </body>
 </html>

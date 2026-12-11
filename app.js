@@ -35,7 +35,18 @@ function addCart(id, size = "M", qty = 1) {
   const p = products.find((x) => x.id === id);
   const found = cart.find((x) => x.id === id && x.size === size);
   if (found) found.qty += qty;
-  else cart.push({ id, size, qty });
+  else {
+    cart.push({ id, size, qty });
+    const savedSelection = localStorage.getItem("eloraCartSelection");
+    if (savedSelection !== null) {
+      const selectedKeys = new Set(JSON.parse(savedSelection));
+      selectedKeys.add(cartItemKey({ id, size }));
+      localStorage.setItem(
+        "eloraCartSelection",
+        JSON.stringify([...selectedKeys]),
+      );
+    }
+  }
   save();
   toast(`${p.name} added to cart`);
 }
@@ -130,27 +141,224 @@ function renderWishlist() {
         .join("")
     : `<div class="empty"><h2>Your wishlist is quiet.</h2><p>Save pieces you love and come back anytime.</p><a class="btn" style="margin-top:22px" href="catalogue.html">Explore Catalogue</a></div>`;
 }
+function cartItemKey(item) {
+  return `${item.id}:${item.size}`;
+}
+function getSelectedCartKeys() {
+  const stored = localStorage.getItem("eloraCartSelection");
+  const availableKeys = cart.map(cartItemKey);
+  if (stored === null) return availableKeys;
+
+  const savedKeys = JSON.parse(stored);
+  const selectedKeys = [...new Set(savedKeys)].filter((key) =>
+    availableKeys.includes(key),
+  );
+  if (selectedKeys.length !== savedKeys.length) {
+    localStorage.setItem("eloraCartSelection", JSON.stringify(selectedKeys));
+  }
+  return selectedKeys;
+}
+function getSelectedCartItems() {
+  const selectedKeys = new Set(getSelectedCartKeys());
+  return cart.filter((item) => selectedKeys.has(cartItemKey(item)));
+}
+function setCartItemSelected(key, selected) {
+  const keys = new Set(getSelectedCartKeys());
+  if (selected) keys.add(key);
+  else keys.delete(key);
+  localStorage.setItem("eloraCartSelection", JSON.stringify([...keys]));
+  renderCart();
+}
 function renderCart() {
   const el = document.querySelector("#cartItems");
   if (!el) return;
+  const selectedKeys = new Set(getSelectedCartKeys());
   const items = cart.map((x, i) => ({
     ...x,
     p: products.find((p) => p.id === x.id),
+    key: cartItemKey(x),
   }));
-  const subtotal = items.reduce((s, x) => s + x.p.price * x.qty, 0);
+  const selectedItems = items.filter((item) => selectedKeys.has(item.key));
+  const subtotal = selectedItems.reduce(
+    (sum, item) => sum + item.p.price * item.qty,
+    0,
+  );
   el.innerHTML = items.length
     ? items
         .map(
           (x, i) =>
-            `<div class="item"><div class="item-img"><img src="${x.p.img}" alt="${x.p.name}"></div><div class="item-info"><h3>${x.p.name}</h3><p>Size ${x.size} · ${x.p.color}</p><div class="quantity" style="margin-top:12px"><button onclick="changeQty(${i},-1)">−</button><span>${x.qty}</span><button onclick="changeQty(${i},1)">+</button></div></div><div class="item-price"><strong>Rp ${(x.p.price * x.qty).toLocaleString("id-ID")}</strong><br><button class="text-btn" onclick="removeCart(${i})">Remove</button></div></div>`,
+            `<div class="item cart-item ${selectedKeys.has(x.key) ? "selected" : ""}"><label class="cart-select"><input type="checkbox" data-cart-item="${x.key}" aria-label="Select ${x.p.name} for checkout" ${selectedKeys.has(x.key) ? "checked" : ""}><span class="visually-hidden">Checkout this item</span></label><div class="item-img"><img src="${x.p.img}" alt="${x.p.name}"></div><div class="item-info"><h3>${x.p.name}</h3><p>Size ${x.size} · ${x.p.color}</p><div class="quantity" style="margin-top:12px"><button onclick="changeQty(${i},-1)" aria-label="Decrease quantity">−</button><span>${x.qty}</span><button onclick="changeQty(${i},1)" aria-label="Increase quantity">+</button></div></div><div class="item-price"><strong>Rp ${(x.p.price * x.qty).toLocaleString("id-ID")}</strong><br><button class="text-btn" onclick="removeCart(${i})">Remove</button></div></div>`,
         )
         .join("")
     : `<div class="empty"><h2>Your cart is empty.</h2><p>Find something that feels like you.</p><a class="btn" style="margin-top:22px" href="catalogue.html">Shop the collection</a></div>`;
+  el.querySelectorAll("[data-cart-item]").forEach((checkbox) => {
+    checkbox.addEventListener("change", () =>
+      setCartItemSelected(checkbox.dataset.cartItem, checkbox.checked),
+    );
+  });
   const sub = document.querySelector("#subtotal");
   if (sub) sub.textContent = `Rp ${subtotal.toLocaleString("id-ID")}`;
+  const shipping = subtotal ? 25000 : 0;
+  const shippingElement = document.querySelector("#cartShipping");
+  if (shippingElement)
+    shippingElement.textContent = `Rp ${shipping.toLocaleString("id-ID")}`;
   const total = document.querySelector("#total");
   if (total)
-    total.textContent = `Rp ${(subtotal + (subtotal ? 25000 : 0)).toLocaleString("id-ID")}`;
+    total.textContent = `Rp ${(subtotal + shipping).toLocaleString("id-ID")}`;
+  const selectedCount = document.querySelector("#selectedCount");
+  if (selectedCount)
+    selectedCount.textContent = `${selectedItems.length} item${selectedItems.length === 1 ? "" : "s"} selected for checkout`;
+  const checkoutButton = document.querySelector("#checkoutButton");
+  if (checkoutButton) checkoutButton.disabled = selectedItems.length === 0;
+}
+function formatRupiah(amount) {
+  return `Rp ${amount.toLocaleString("id-ID")}`;
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+}
+function renderCheckoutSummary() {
+  const list = document.querySelector("#checkoutItems");
+  if (!list) return;
+
+  const items = getSelectedCartItems()
+    .map((item) => ({
+      ...item,
+      product: products.find((product) => product.id === item.id),
+    }))
+    .filter((item) => item.product);
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.product.price * item.qty,
+    0,
+  );
+  const shipping = Number(
+    document.querySelector("#shippingMethod")?.value || 0,
+  );
+
+  list.innerHTML = items.length
+    ? items
+        .map(
+          (item) => `
+            <div class="checkout-item">
+              <img src="${item.product.img}" alt="${item.product.name}" />
+              <div class="checkout-item-info">
+                <strong>${item.product.name}</strong>
+                <span>Size ${item.size} · Qty ${item.qty}</span>
+                <span>${formatRupiah(item.product.price)} each</span>
+              </div>
+              <strong class="checkout-item-total">
+                ${formatRupiah(item.product.price * item.qty)}
+              </strong>
+            </div>`,
+        )
+        .join("")
+    : `<p class="checkout-empty">No items selected. Return to your cart and choose items to checkout.</p>`;
+
+  const subtotalElement = document.querySelector("#checkoutSubtotal");
+  if (subtotalElement) subtotalElement.textContent = formatRupiah(subtotal);
+  const shippingElement = document.querySelector("#checkoutShipping");
+  if (shippingElement)
+    shippingElement.textContent = formatRupiah(subtotal ? shipping : 0);
+  const totalElement = document.querySelector("#checkoutTotal");
+  if (totalElement)
+    totalElement.textContent = formatRupiah(subtotal ? subtotal + shipping : 0);
+  const qrisAmount = document.querySelector("#qrisAmount");
+  if (qrisAmount)
+    qrisAmount.textContent = formatRupiah(subtotal ? subtotal + shipping : 0);
+  const submitButton = document.querySelector("#checkoutSubmit");
+  if (submitButton) submitButton.disabled = items.length === 0;
+}
+function renderOrderProgressPage() {
+  const root = document.querySelector("#orderProgressRoot");
+  if (!root) return;
+
+  const order = JSON.parse(localStorage.getItem("eloraLatestOrder") || "null");
+  const requestedId = new URLSearchParams(location.search).get("id");
+  if (!order || order.id !== requestedId) {
+    root.innerHTML =
+      "<div class='empty'><h2>Order not found</h2><p>Place an order first to view its progress.</p><a class='btn' style='margin-top:22px' href='catalogue.html'>Explore Catalogue</a></div>";
+    return;
+  }
+
+  const isQris = order.paymentMethod === "qris";
+  const paymentLabel = isQris ? "QRIS" : "Cash on Delivery (COD)";
+  const paymentStatus = isQris
+    ? "Confirmed"
+    : "Pay when order is delivered";
+  const trackingSteps = [
+    ["complete", "Order placed", "Your order has been created"],
+    [
+      "complete",
+      isQris ? "Payment confirmed" : "COD selected",
+      isQris ? "Assumed valid for this demo" : "Payment due on delivery",
+    ],
+    ["current", "Preparing order", "Your order is being prepared"],
+    ["", "Shipped", "Tracking information will be added when available"],
+    ["", "Delivered", "Order complete"],
+  ];
+
+  root.innerHTML = `
+    <div class="order-confirmation">
+      <header class="order-confirmation-heading">
+        <span class="eyebrow">Thank you</span>
+        <h2>Order placed</h2>
+        <p>Your order is now in the preparation stage.</p>
+      </header>
+      <div class="order-confirmation-grid">
+        <section class="order-card order-details">
+          <div class="order-id-row">
+            <div>
+              <span class="eyebrow">Order ID</span>
+              <strong class="order-id">${escapeHtml(order.id)}</strong>
+            </div>
+            <span class="order-status placed">Order placed</span>
+          </div>
+          <div class="order-detail-row">
+            <span>Payment method</span><strong>${paymentLabel}</strong>
+          </div>
+          <div class="order-detail-row">
+            <span>Payment status</span><strong>${paymentStatus}</strong>
+          </div>
+          <div class="order-detail-row">
+            <span>Shipping method</span><strong>${escapeHtml(order.shippingLabel)}</strong>
+          </div>
+          <div class="sum-row"><span>Items subtotal</span><span>${formatRupiah(order.subtotal)}</span></div>
+          <div class="sum-row"><span>Shipping</span><span>${formatRupiah(order.shipping)}</span></div>
+          <div class="sum-row sum-total"><strong>Total</strong><strong>${formatRupiah(order.total)}</strong></div>
+          <p class="tracking-demo-note">
+            ${
+              isQris
+                ? ""
+                : ""
+            }
+          </p>
+        </section>
+        <section class="order-card order-tracking">
+          <h3>Order progress</h3>
+          <ol class="tracking-steps">
+            ${trackingSteps
+              .map(
+                ([state, title, detail]) => `
+                  <li class="${state}">
+                    <span class="tracking-marker" aria-hidden="true"></span>
+                    <div><strong>${title}</strong><small>${detail}</small></div>
+                  </li>`,
+              )
+              .join("")}
+          </ol>
+        </section>
+      </div>
+      <a class="btn" href="index.html">Back to home</a>
+    </div>`;
 }
 function changeQty(i, d) {
   cart[i].qty = Math.max(1, cart[i].qty + d);
@@ -166,6 +374,15 @@ function init() {
   const h = document.querySelector("#site-header");
   if (h) renderShell();
   initHeroCarousel();
+  renderOrderProgressPage();
+  renderCheckoutSummary();
+  document.querySelector("#checkoutButton")?.addEventListener("click", () => {
+    if (!getSelectedCartItems().length) {
+      toast("Select at least one item to checkout");
+      return;
+    }
+    location.href = "checkout.html";
+  });
   document.querySelectorAll("#drawer a").forEach((link) => {
     link.addEventListener("click", () => {
       const drawer = document.querySelector("#drawer");
@@ -251,8 +468,6 @@ function init() {
     const currentColor = p.color || "Ivory";
     const gallery = [
       p.img,
-      "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=85",
-      "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=85",
     ];
     detail.innerHTML = `<div class="detail-subnav"><a href="index.html">Home</a><span>›</span><a href="catalogue.html">Catalogue</a><span>›</span><span>${p.name}</span></div><div class="detail-grid"><div class="detail-gallery"><div class="detail-thumbs">${gallery.map((img, idx) => `<button class="detail-thumb ${idx === 0 ? "active" : ""}" data-gallery-index="${idx}"><img src="${img}" alt="${p.name} ${idx + 1}"></button>`).join("")}</div><div class="detail-gallery-main"><img src="${gallery[0]}" alt="${p.name}"></div></div><div class="detail-panel"><p class="eyebrow">${p.cat} · ${p.sub}</p><h1>${p.name}</h1><div class="detail-price-row"><span class="detail-compare">Rp ${comparePrice.toLocaleString("id-ID")}</span><span class="detail-price">Rp ${p.price.toLocaleString("id-ID")}</span><span class="discount-pill">-18%</span></div><p class="detail-summary">${p.desc} Designed for daily wear, campus, work, hangouts and special moments.</p><p class="detail-stock ${p.stock <= 5 ? "low" : ""}">${stockLabel}</p>
   <div class="detail-option"><div class="detail-option-head"><span>Size</span><button class="detail-size-guide" type="button">Size Guide</button></div><div class="detail-option-list" id="sizes">${p.sizes.map((s, i) => `<button class="detail-option-chip ${i === 1 ? "active" : ""}" data-size="${s}">${s}</button>`).join("")}</div></div><div class="detail-action-row"><div class="detail-qty"><button type="button" onclick="detailQty(-1)" aria-label="Decrease quantity">−</button><span id="detailQty">1</span><button type="button" onclick="detailQty(1)" aria-label="Increase quantity">+</button></div><button class="btn detail-btn" type="button" onclick="detailAdd(${p.id})">Add to Cart</button><button class="detail-wish ${wishlist.includes(p.id) ? "saved" : ""}" type="button" onclick="toggleWish(${p.id});this.classList.toggle('saved',wishlist.includes(${p.id}))">${wishlist.includes(p.id) ? "♥" : "♡"}</button></div><div class="detail-specs"><div class="detail-specs-item"><p>Material</p><strong>${p.material}</strong></div><div class="detail-specs-item"><p>Fit</p><strong>Regular fit</strong></div><div class="detail-specs-item"><p>SKU</p><strong>EL${p.id.toString().padStart(4, "0")}</strong></div><div class="detail-specs-item"><p>Made In</p><strong>Indonesia</strong></div></div><div class="detail-ship"><span>🚚 Free shipping over Rp 500.000</span><span>↩ 7-day easy returns</span></div></div></div>`;
@@ -305,28 +520,71 @@ function init() {
       "eloraUser",
       document.querySelector("#loginName").value || "Guest",
     );
-    toast("Dummy login successful");
+    toast("Login Successful");
     setTimeout(() => (location.href = "index.html"), 600);
   });
   const paymentMethod = document.querySelector("#paymentMethod");
   const qrisPayment = document.querySelector("#qrisPayment");
-  if (paymentMethod && qrisPayment) {
-    const updateQrisVisibility = () => {
-      qrisPayment.hidden = paymentMethod.value !== "qris";
-    };
-    paymentMethod.addEventListener("change", updateQrisVisibility);
-    updateQrisVisibility();
-  }
-  document.querySelector("#checkoutForm")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    if (!cart.length) {
-      toast("Your cart is empty");
+  const shippingMethod = document.querySelector("#shippingMethod");
+  const checkoutForm = document.querySelector("#checkoutForm");
+  const checkoutSubmit = document.querySelector("#checkoutSubmit");
+  const updatePaymentMethod = () => {
+    if (qrisPayment)
+      qrisPayment.hidden = paymentMethod?.value !== "qris";
+    if (checkoutSubmit) {
+      checkoutSubmit.textContent =
+        paymentMethod?.value === "qris"
+          ? "I've Paid — Place Order"
+          : "Place Order";
+    }
+  };
+  paymentMethod?.addEventListener("change", updatePaymentMethod);
+  updatePaymentMethod();
+  shippingMethod?.addEventListener("change", () => {
+    renderCheckoutSummary();
+  });
+  checkoutForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const selectedKeys = new Set(getSelectedCartKeys());
+    const items = getSelectedCartItems()
+      .map((item) => ({
+        id: item.id,
+        size: item.size,
+        qty: item.qty,
+        product: products.find((product) => product.id === item.id),
+      }))
+      .filter((item) => item.product);
+    if (!items.length) {
+      toast("Select at least one item in your cart");
       return;
     }
-    cart = [];
+
+    const subtotal = items.reduce(
+      (sum, item) => sum + item.product.price * item.qty,
+      0,
+    );
+    const shipping = Number(shippingMethod?.value || 0);
+    const order = {
+      id: `EL-${Date.now().toString(36).toUpperCase()}-${Math.random()
+        .toString(36)
+        .slice(2, 6)
+        .toUpperCase()}`,
+      items: items.map(({ id, size, qty }) => ({ id, size, qty })),
+      subtotal,
+      shipping,
+      total: subtotal + shipping,
+      paymentMethod: paymentMethod?.value || "qris",
+      shippingLabel:
+        shippingMethod?.selectedOptions[0]?.textContent.trim() ||
+        "Standard Shipping",
+      createdAt: new Date().toISOString(),
+    };
+
+    localStorage.setItem("eloraLatestOrder", JSON.stringify(order));
+    cart = cart.filter((item) => !selectedKeys.has(cartItemKey(item)));
+    localStorage.removeItem("eloraCartSelection");
     save();
-    document.querySelector("#checkoutMessage").innerHTML =
-      "<div class='empty'><h2>Order received ♡</h2><p>This is a dummy checkout for the prototype.</p><a class='btn' style='margin-top:22px' href='index.html'>Back to home</a></div>";
+    location.href = `order-progress.html?id=${encodeURIComponent(order.id)}`;
   });
 }
 function detailQty(d) {
